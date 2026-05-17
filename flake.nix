@@ -1,24 +1,41 @@
-# ADAPTED FROM THE SHELL BY THE GOAT AND NIX MAGICIAN: https://github.com/ede1998
+# Franken-flake that takes the IDF installation from here:
+# - https://github.com/ksevelyar/nixie-clock/blob/1eb7a6d348d1fd7ab33b5be2dc390c849976af94/flake.nix
+#
+# And the Xtensa toolchain from here:
 # - https://github.com/ede1998/ireplay/blob/main/shell.nix
 # - https://github.com/oxalica/rust-overlay/issues/89#issuecomment-2535801379
 {
-  description = "ESP32-S3 Rust Development Shell";
-
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+
+    rust-overlay.url = "github:oxalica/rust-overlay";
+    rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
+
     flake-utils.url = "github:numtide/flake-utils";
+
+    esp-dev.url = "github:mirrexagon/nixpkgs-esp-dev";
+    esp-dev.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
     {
-      self,
       nixpkgs,
       flake-utils,
+      rust-overlay,
+      esp-dev,
+      ...
     }:
-    flake-utils.lib.eachDefaultSystem (
+    flake-utils.lib.eachSystem [ "x86_64-linux" ] (
       system:
       let
-        pkgs = import nixpkgs { inherit system; };
+        pkgs = import nixpkgs {
+          inherit system;
+          overlays = [
+            rust-overlay.overlays.default
+            esp-dev.overlays.default
+          ];
+          config.permittedInsecurePackages = [ "python3.13-ecdsa-0.19.1" ];
+        };
 
         # --- Derivation for Rust Toolchain ---
         host-triple = "x86_64-unknown-linux-gnu";
@@ -70,25 +87,30 @@
             runHook postInstall
           '';
         };
-
       in
       {
-        devShells.default = pkgs.mkShell {
-          packages = [
-            pkgs.espflash
-            toolchain-pkg
-          ];
+        devShell = pkgs.mkShell {
+          SSID = "ssid";
+          PASS = "pass";
+          UTC_OFFSET = "180";
 
-          # Optional: sometimes helper tools need to know where libs are
-          shellHook = ''
-            export LD_LIBRARY_PATH="${
-              pkgs.lib.makeLibraryPath [
-                pkgs.zlib
-                pkgs.stdenv.cc.cc.lib
-              ]
-            }:$LD_LIBRARY_PATH"
-            echo "ESP32-S3 Environment Loaded (Using ESP Rust v${toolchain-pkg.version})"
-          '';
+          LIBCLANG_PATH = "${pkgs.llvmPackages.libclang.lib}/lib";
+          buildInputs = with pkgs; [
+            # (rust-bin.nightly."2026-04-10".default.override {
+            #   # Originally on `rust-bin.nightly.latest...`, changed because of this issue: https://github.com/esp-rs/esp-idf-sys/issues/419
+            #   extensions = [ "rust-src" ];
+            # })
+
+            # Custom ESP-Rust
+            toolchain-pkg
+
+            esp-idf-full
+            ldproxy
+            espflash
+
+            cargo-generate
+            rust-analyzer
+          ];
         };
       }
     );
