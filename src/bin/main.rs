@@ -8,17 +8,14 @@
 #![deny(clippy::large_stack_frames)]
 #![feature(asm_experimental_arch)] // To run inline Xtensa assembly
 
-use core::{
-    mem::{MaybeUninit, transmute},
-    ptr::copy_nonoverlapping,
-};
+use core::mem::MaybeUninit;
 
-use allocator_api2::vec::Vec;
 use defmt::info;
 use embassy_executor::Spawner;
 use esp_alloc::{EspHeap, HeapRegion, MemoryCapability};
 use esp_hal::clock::CpuClock;
 use esp_hal::timer::timg::TimerGroup;
+use expel::elf_request;
 use {esp_backtrace as _, esp_println as _};
 
 extern crate alloc;
@@ -27,7 +24,10 @@ extern crate alloc;
 // For more information see: <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/app_image_format.html#application-description>
 esp_bootloader_esp_idf::esp_app_desc!();
 
-// CREATE TEST ALLOCATOR FOR EXECUTABLE CODE
+// GLOBAL (DATA) ALLOCATOR
+const DATA_HEAP_SIZE: usize = 128 * 1024;
+
+// IRAM ALLOCATOR
 const IRAM_HEAP_SIZE: usize = 32 * 1024; // 32 KB
 
 #[unsafe(link_section = ".rwtext")]
@@ -45,6 +45,9 @@ async fn main(_spawner: Spawner) -> ! {
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
     let peripherals = esp_hal::init(config);
 
+    // Set up main allocator
+    esp_alloc::heap_allocator!(size: DATA_HEAP_SIZE);
+
     // Init the allocator
     unsafe {
         (*&raw mut IRAM_ALLOCATOR).add_region(HeapRegion::new(
@@ -61,42 +64,15 @@ async fn main(_spawner: Spawner) -> ! {
 
     info!("Beginning test...");
 
-    // Get code and run it.
-    let program_bytes = include_bytes!("../../binaries/return67.text");
+    // Get allocator
     let alloc = unsafe { &*(&raw const IRAM_ALLOCATOR) };
 
-    info!(
-        "Obtained bytes of payload, obtained reference to allocator. PAYLOAD: {:?}",
-        program_bytes
-    );
+    // Get code and run it.
+    let elf = include_bytes!("../../binaries/return67.elf");
 
-    let word_count = (program_bytes.len() + 3) / 4;
-    let mut vec = Vec::<u32, _>::with_capacity_in(word_count, alloc);
-    info!("Allocated with a capacity of {}", program_bytes.len());
-
-    // Copy into Vec
-    // TODO: Make sure everything is aligned first! We don't manually align `program_bytes` so it might not always work
-    let dest_ptr = vec.as_mut_ptr() as *mut u32;
-    unsafe {
-        copy_nonoverlapping(program_bytes.as_ptr() as *const u32, dest_ptr, word_count);
-        vec.set_len(word_count);
-    }
-
-    info!("Bomb has been planted; payload is in the heap");
-
-    let returned_val = unsafe {
-        core::arch::asm!("memw"); // Memory wait, for waiting until all read/write operations are done
-        core::arch::asm!("isync"); // Instruction sync, to flush the instruction pipeline
-
-        info!(":flushge:");
-
-        let func_ptr = vec.as_ptr();
-        let func: extern "C" fn() -> i32 = transmute(func_ptr);
-
-        info!("Transmuted vector's data pointer as function, running...");
-
-        func()
-    };
+    // Relocate
+    let elf = expel::elf_relocate(elf, alloc).expect("Lil' error in ELF stuff :(");
+    let returned_val = elf_request(&elf, &["amogus"]);
     info!("Obtained this from Payload: {}", returned_val);
 
     loop {}

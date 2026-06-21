@@ -46,6 +46,9 @@ mipidsi = "0.9.0"
 typed-builder = "0.23.2"
 allocator-api2 = { version = "0.3.0", default-features = false, features = ["alloc"] }
 
+# EXPEL
+expel = { git = "https://git.black.observer/neos/expel", rev = "e1b2cdc089841f8e501298e295f55c32bf4dd692" }
+
 
 [profile.dev]
 # Rust debug is too slow.
