@@ -68,7 +68,7 @@ async fn main(_spawner: Spawner) -> ! {
     let alloc = unsafe { &*(&raw const IRAM_ALLOCATOR) };
 
     // Get code and run it.
-    let elf = include_bytes!("../../binaries/return67.elf");
+    let elf = include_bytes!("../../binaries/fn_ptr_test.elf");
 
     // Relocate
     let elf = expel::elf_relocate(elf, alloc).expect("Lil' error in ELF stuff :(");
