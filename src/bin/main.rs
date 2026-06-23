@@ -16,6 +16,8 @@ use esp_alloc::{EspHeap, HeapRegion, MemoryCapability};
 use esp_hal::clock::CpuClock;
 use esp_hal::timer::timg::TimerGroup;
 use expel::elf_request;
+use nek::symbols::export_all;
+
 use {esp_backtrace as _, esp_println as _};
 
 extern crate alloc;
@@ -62,16 +64,21 @@ async fn main(_spawner: Spawner) -> ! {
 
     info!("Embassy initialized!");
 
-    info!("Beginning test...");
+    export_all();
+
+    info!("ELF Symbols Exported!");
 
     // Get allocator
     let alloc = unsafe { &*(&raw const IRAM_ALLOCATOR) };
 
     // Get code and run it.
-    let elf = include_bytes!("../../binaries/fn_ptr_test.elf");
+    let elf = include_bytes!("../../binaries/elf_dbg.elf");
 
     // Relocate
     let elf = expel::elf_relocate(elf, alloc).expect("Lil' error in ELF stuff :(");
+
+    info!("Relocated! Running..");
+
     let returned_val = elf_request(&elf, &["amogus"]);
     info!("Obtained this from Payload: {}", returned_val);
 

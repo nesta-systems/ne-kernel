@@ -47,7 +47,8 @@ typed-builder = "0.23.2"
 allocator-api2 = { version = "0.3.0", default-features = false, features = ["alloc"] }
 
 # EXPEL
-expel = { git = "https://git.black.observer/neos/expel", rev = "e1b2cdc089841f8e501298e295f55c32bf4dd692" }
+expel = { git = "https://git.black.observer/neos/expel", rev = "3f8b7f4ebf01f552ef3c942112a91b0d00053af9" }
+# expel = { path = "../expel" }
 
 
 [profile.dev]

@@ -940,11 +940,12 @@ dependencies = [
 
 [[package]]
 name = "expel"
-version = "0.0.1"
-source = "git+https://git.black.observer/neos/expel?rev=e1b2cdc089841f8e501298e295f55c32bf4dd692#e1b2cdc089841f8e501298e295f55c32bf4dd692"
+version = "0.0.2"
+source = "git+https://git.black.observer/neos/expel?rev=3f8b7f4ebf01f552ef3c942112a91b0d00053af9#3f8b7f4ebf01f552ef3c942112a91b0d00053af9"
 dependencies = [
  "allocator-api2",
  "bytemuck",
+ "defmt 1.1.0",
  "elf",
 ]
 
