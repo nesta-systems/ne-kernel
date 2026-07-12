@@ -1,6 +1,6 @@
 use alloc::string::String;
 use defmt::{error, info};
-use esp_println::println;
+use esp_println::print;
 use expel::elf_register_symbol;
 
 pub fn export_all() {
@@ -20,14 +20,13 @@ extern "C" fn nek_serial_print(ptr: *const u8, len: usize) {
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
 
     match core::str::from_utf8(bytes) {
-        Ok(s) => println!("{s}"),
-        Err(_) => println!("{}", String::from_utf8_lossy(bytes)),
+        Ok(s) => print!("{s}"),
+        Err(_) => print!("{}", String::from_utf8_lossy(bytes)),
     }
 }
 
 // DEBUGGING
 #[unsafe(no_mangle)]
 extern "C" fn nek_add(a: i32, b: i32) -> i32 {
-    info!("Something running?");
     a + b
 }
