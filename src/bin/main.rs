@@ -72,12 +72,26 @@ async fn main(_spawner: Spawner) -> ! {
     let alloc = unsafe { &*(&raw const IRAM_ALLOCATOR) };
 
     // Get code and run it.
-    let elf = include_bytes!("../../binaries/elf_dbg.elf");
+    // let elf = include_bytes!("../../binaries/single_print.elf");
+    // let elf = include_bytes!("../../binaries/single_add.elf");
+    // let elf = include_bytes!("../../binaries/c.elf");
+    let elf = include_bytes!("../../binaries/fn_ptr_test.elf");
 
     // Relocate
     let elf = expel::elf_relocate(elf, alloc).expect("Lil' error in ELF stuff :(");
 
-    info!("Relocated! Running..");
+    // let literal = unsafe { *(elf.sections.literal.addr as *const u32) };
+    // info!("literal[0] = {:#010x}", literal);
+
+    // let text = elf.sections.text.addr as *const u32;
+    // for i in 0..((elf.sections.text.size + 3) / 4) {
+    //     let word = unsafe { *text.add(i as usize) };
+    //     info!("text[{}] = {:#010x}", i, word);
+    // }
+
+    info!("Relocated! Running...");
+
+    unsafe { core::arch::asm!("memw", "isync") };
 
     let returned_val = elf_request(&elf, &["amogus"]);
     info!("Obtained this from Payload: {}", returned_val);
