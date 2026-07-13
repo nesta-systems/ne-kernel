@@ -1,12 +1,11 @@
 use alloc::string::String;
-use defmt::{error, info};
+use defmt::error;
 use esp_println::print;
 use expel::elf_register_symbol;
 
 pub fn export_all() {
     elf_register_symbol("nek_serial_print", (nek_serial_print as *const ()).addr());
     elf_register_symbol("nek_add", (nek_add as *const ()).addr());
-    info!("Address of `nek_add`: `{}`", (nek_add as *const ()).addr())
 }
 
 // LOGGING SYMBOLS
