@@ -15,8 +15,10 @@ use embassy_executor::Spawner;
 use esp_alloc::{EspHeap, HeapRegion, MemoryCapability};
 use esp_hal::clock::CpuClock;
 use esp_hal::timer::timg::TimerGroup;
-use expel::elf_request;
-use nek::symbols::export_all;
+use nek::{
+    progman::PROGRAM_MANAGER,
+    symbols::{export_all, nek_program_run},
+};
 
 use {esp_backtrace as _, esp_println as _};
 
@@ -71,15 +73,14 @@ async fn main(_spawner: Spawner) -> ! {
     // Get allocator
     let alloc = unsafe { &*(&raw const IRAM_ALLOCATOR) };
 
+    // Start program manager
+    unsafe {
+        PROGRAM_MANAGER.init(alloc);
+    }
+
     // Get code and run it.
-    let elf = include_bytes!("../../binaries/elf_dbg.elf");
-
-    // Relocate
-    let elf = expel::elf_relocate(elf, alloc).expect("Lil' error in ELF stuff :(");
-    info!("Relocated! Running...");
-
-    let returned_val = elf_request(&elf, &["amogus"]);
-    info!("Obtained this from Payload: {}", returned_val);
+    let elf = include_bytes!("../../binaries/nek-elf-tests");
+    nek_program_run(elf.as_ptr(), elf.len());
 
     loop {}
 }

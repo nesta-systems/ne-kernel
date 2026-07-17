@@ -1,11 +1,44 @@
+use core::ptr::slice_from_raw_parts;
+
 use alloc::string::String;
-use defmt::error;
+use defmt::{error, warn};
 use esp_println::print;
 use expel::elf_register_symbol;
+
+use crate::progman::PROGRAM_MANAGER;
 
 pub fn export_all() {
     elf_register_symbol("nek_serial_print", (nek_serial_print as *const ()).addr());
     elf_register_symbol("nek_add", (nek_add as *const ()).addr());
+
+    elf_register_symbol("nek_program_run", (nek_program_run as *const ()).addr());
+    elf_register_symbol("nek_program_kill", (nek_program_kill as *const ()).addr());
+
+    // LIBC
+    elf_register_symbol("exit", (nek_program_kill as *const ()).addr());
+}
+
+// PROGRAM MANAGEMENT
+#[unsafe(no_mangle)]
+pub extern "C" fn nek_program_run(ptr: *const u8, len: usize) {
+    let pbuf = slice_from_raw_parts(ptr, len);
+    // critical_section::with(|_|
+    unsafe {
+        let pm = PROGRAM_MANAGER.get();
+        pm.run(&*pbuf);
+    }
+    //);
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn nek_program_kill(_pid: u32) {
+    warn!("EXPLOSION IMMINENT!!!");
+    panic!("FUCKKKKK");
+    // critical_section::with(|_|
+    unsafe {
+        let pm = PROGRAM_MANAGER.get();
+        pm.kill();
+    }
+    // );
 }
 
 // LOGGING SYMBOLS
