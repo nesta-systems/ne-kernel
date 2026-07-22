@@ -13,8 +13,8 @@ use core::mem::MaybeUninit;
 use defmt::info;
 use embassy_executor::Spawner;
 use esp_alloc::{EspHeap, HeapRegion, MemoryCapability};
-use esp_hal::clock::CpuClock;
 use esp_hal::timer::timg::TimerGroup;
+use esp_hal::{clock::CpuClock, interrupt::software::SoftwareInterruptControl};
 use nek::{
     progman::PROGRAM_MANAGER,
     symbols::{export_all, nek_program_run},
@@ -62,7 +62,10 @@ async fn main(_spawner: Spawner) -> ! {
     }
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0);
+    let software_interrupt = SoftwareInterruptControl::new(peripherals.SW_INTERRUPT);
+    esp_rtos::start(timg0.timer0, software_interrupt.software_interrupt0);
+
+    // Start second core, this one is for programs
 
     info!("Embassy initialized!");
 

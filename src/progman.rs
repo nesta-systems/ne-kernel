@@ -41,7 +41,7 @@ impl<'a, I: Allocator> ProgramManager<'a, I> {
         entry.unwrap()();
     }
 
-    /// Kill the running program, whatever it is lmfao
+    /// Kill the running program (or programs), whatever it is lmfao
     pub fn kill(&mut self) {
         self.programs.clear();
     }
