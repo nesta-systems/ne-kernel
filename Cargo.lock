@@ -810,6 +810,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0bd75cd9073a90ffaa53db0bf17df7dc14164f2407a6ff36c725d2d1f78ff494"
 dependencies = [
  "cfg-if",
+ "defmt 1.1.1",
  "esp-sync",
  "portable-atomic",
 ]
@@ -1302,6 +1303,7 @@ dependencies = [
  "esp-bootloader-esp-idf",
  "esp-hal",
  "esp-println",
+ "esp-radio-rtos-driver",
  "esp-rtos",
  "expel",
  "mipidsi",

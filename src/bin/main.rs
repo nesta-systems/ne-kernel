@@ -13,12 +13,14 @@ use core::mem::MaybeUninit;
 use defmt::info;
 use embassy_executor::Spawner;
 use esp_alloc::{EspHeap, HeapRegion, MemoryCapability};
+use esp_hal::system::Stack;
 use esp_hal::timer::timg::TimerGroup;
 use esp_hal::{clock::CpuClock, interrupt::software::SoftwareInterruptControl};
 use nek::{
     progman::PROGRAM_MANAGER,
     symbols::{export_all, nek_program_run},
 };
+use static_cell::ConstStaticCell;
 
 use {esp_backtrace as _, esp_println as _};
 
@@ -27,6 +29,8 @@ extern crate alloc;
 // This creates a default app-descriptor required by the esp-idf bootloader.
 // For more information see: <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/app_image_format.html#application-description>
 esp_bootloader_esp_idf::esp_app_desc!();
+
+const PROGRAMS_STACK_SIZE: usize = 128 * 1024;
 
 // GLOBAL (DATA) ALLOCATOR
 const DATA_HEAP_SIZE: usize = 128 * 1024;
@@ -66,6 +70,15 @@ async fn main(_spawner: Spawner) -> ! {
     esp_rtos::start(timg0.timer0, software_interrupt.software_interrupt0);
 
     // Start second core, this one is for programs
+    static STACK: ConstStaticCell<Stack<PROGRAMS_STACK_SIZE>> = ConstStaticCell::new(Stack::new());
+    esp_rtos::start_second_core(
+        peripherals.CPU_CTRL,
+        software_interrupt.software_interrupt1,
+        STACK.take(),
+        || {
+            // Later on we could theoretically init some core apps directly from here
+        },
+    );
 
     info!("Embassy initialized!");
 

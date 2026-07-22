@@ -22,23 +22,19 @@ pub fn export_all() {
 #[unsafe(no_mangle)]
 pub extern "C" fn nek_program_run(ptr: *const u8, len: usize) {
     let pbuf = slice_from_raw_parts(ptr, len);
-    // critical_section::with(|_|
-    unsafe {
+    critical_section::with(|_| unsafe {
         let pm = PROGRAM_MANAGER.get();
         pm.run(&*pbuf);
-    }
-    //);
+    });
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn nek_program_kill(_pid: u32) {
-    warn!("EXPLOSION IMMINENT!!!");
-    panic!("FUCKKKKK");
-    // critical_section::with(|_|
-    unsafe {
+    // warn!("EXPLOSION IMMINENT!!!");
+    // panic!("FUCKKKKK");
+    critical_section::with(|_| unsafe {
         let pm = PROGRAM_MANAGER.get();
         pm.kill();
-    }
-    // );
+    });
 }
 
 // LOGGING SYMBOLS

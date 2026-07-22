@@ -1,4 +1,4 @@
-use core::{cell::UnsafeCell, mem::MaybeUninit};
+use core::{cell::UnsafeCell, ffi::c_void, mem::MaybeUninit};
 
 use alloc::{
     string::{String, ToString},
@@ -6,12 +6,14 @@ use alloc::{
 };
 use allocator_api2::alloc::Allocator;
 use esp_alloc::EspHeap;
+use esp_radio_rtos_driver::{ThreadPtr, schedule_task_deletion, task_create};
+use expel::{ElfEntry, elf_request};
 
 struct Program<I: Allocator> {
     pid: u32,
     name: String,
     elf: expel::Elf<I>,
-    task: (), // TODO: Add task handle
+    task: ThreadPtr,
 }
 
 pub struct ProgramManager<'a, I: Allocator> {
@@ -27,24 +29,49 @@ impl<'a, I: Allocator> ProgramManager<'a, I> {
         }
     }
 
-    /// Run a program, this function never returns and WILL crash when killed
-    pub fn run(&'a mut self, pbuf: &[u8]) -> ! {
+    /// Run a program
+    pub fn run(&'a mut self, pbuf: &[u8]) {
         let elf =
             expel::elf_relocate(pbuf, &self.iram_allocator).expect("Lil' error in ELF stuff :(");
+
+        let entry = elf_request(&elf, &["amogus"]).expect("No entry? :(");
+        let program_name = "Shitass Program";
+
+        let task = unsafe {
+            task_create(
+                program_name,
+                elf_task_trampoline,
+                entry as *mut c_void,
+                0,
+                Some(1), // Run on core 1, AKA. the second core that we use for programs
+                8192,    // Per program stack size, we have 128 (arbitrary) total for all programs
+            )
+        };
+
+        // Register Program
         self.programs.push(Program {
             pid: 0,
-            name: "Shit".to_string(),
+            name: program_name.to_string(),
             elf,
-            task: (),
+            task,
         });
-        let entry = expel::elf_request(&self.programs.get(0).unwrap().elf, &["amogus"]);
-        entry.unwrap()();
     }
 
     /// Kill the running program (or programs), whatever it is lmfao
     pub fn kill(&mut self) {
+        for program in &self.programs {
+            unsafe {
+                schedule_task_deletion(Some(program.task));
+            }
+        }
         self.programs.clear();
     }
+}
+
+/// Runs ELF files with a function like the one that `esp_rtos` expects
+extern "C" fn elf_task_trampoline(param: *mut c_void) {
+    let entry: ElfEntry = unsafe { core::mem::transmute(param) };
+    entry();
 }
 
 // ---
