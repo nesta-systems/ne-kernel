@@ -16,10 +16,8 @@ use esp_alloc::{EspHeap, HeapRegion, MemoryCapability};
 use esp_hal::system::Stack;
 use esp_hal::timer::timg::TimerGroup;
 use esp_hal::{clock::CpuClock, interrupt::software::SoftwareInterruptControl};
-use nek::{
-    progman::PROGRAM_MANAGER,
-    symbols::{export_all, nek_program_run},
-};
+use nek::progman;
+use nek::symbols::{export_all, nek_program_run};
 use static_cell::ConstStaticCell;
 
 use {esp_backtrace as _, esp_println as _};
@@ -49,7 +47,7 @@ static mut IRAM_ALLOCATOR: EspHeap = EspHeap::empty();
     reason = "it's not unusual to allocate larger buffers etc. in main"
 )]
 #[esp_rtos::main]
-async fn main(_spawner: Spawner) -> ! {
+async fn main(spawner: Spawner) -> ! {
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
     let peripherals = esp_hal::init(config);
 
@@ -91,12 +89,23 @@ async fn main(_spawner: Spawner) -> ! {
 
     // Start program manager
     unsafe {
-        PROGRAM_MANAGER.init(alloc);
+        progman::init(alloc);
     }
 
-    // Get code and run it.
-    let elf = include_bytes!("../../binaries/nek-elf-tests");
-    nek_program_run(elf.as_ptr(), elf.len());
+    // Spawn Program Manager tasks
+    spawner.spawn(
+        progman::tasks::run_progman_deletions()
+            .expect("Program deletion task won't run. Can't start"),
+    );
 
+    // Get code and run it.
+    let ztn = include_bytes!("../../binaries/zero-to-nine.elf");
+    progman::run(ztn, "Zero to Nine");
+
+    let ntz = include_bytes!("../../binaries/nine-to-zero.elf");
+    progman::run(ntz, "Nine to Zero");
+
+    // Run other tasks
+    core::future::pending::<()>().await;
     loop {}
 }

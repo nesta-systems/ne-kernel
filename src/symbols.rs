@@ -1,40 +1,44 @@
 use core::ptr::slice_from_raw_parts;
 
 use alloc::string::String;
-use defmt::{error, warn};
+use defmt::{error, info};
 use esp_println::print;
+use esp_radio_rtos_driver::usleep;
 use expel::elf_register_symbol;
 
-use crate::progman::PROGRAM_MANAGER;
+use crate::progman;
 
 pub fn export_all() {
+    // DEBUG
     elf_register_symbol("nek_serial_print", (nek_serial_print as *const ()).addr());
-    elf_register_symbol("nek_add", (nek_add as *const ()).addr());
 
+    // KERNEL SHIT
     elf_register_symbol("nek_program_run", (nek_program_run as *const ()).addr());
-    elf_register_symbol("nek_program_kill", (nek_program_kill as *const ()).addr());
 
     // LIBC
-    elf_register_symbol("exit", (nek_program_kill as *const ()).addr());
+    elf_register_symbol("exit", (exit as *const ()).addr());
+    elf_register_symbol("sleep", (sleep as *const ()).addr());
 }
 
 // PROGRAM MANAGEMENT
 #[unsafe(no_mangle)]
-pub extern "C" fn nek_program_run(ptr: *const u8, len: usize) {
+pub extern "C" fn nek_program_run(
+    ptr: *const u8,
+    len: usize,
+    name_ptr: *const u8,
+    name_len: usize,
+) {
     let pbuf = slice_from_raw_parts(ptr, len);
-    critical_section::with(|_| unsafe {
-        let pm = PROGRAM_MANAGER.get();
-        pm.run(&*pbuf);
-    });
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn nek_program_kill(_pid: u32) {
-    // warn!("EXPLOSION IMMINENT!!!");
-    // panic!("FUCKKKKK");
-    critical_section::with(|_| unsafe {
-        let pm = PROGRAM_MANAGER.get();
-        pm.kill();
-    });
+
+    if name_ptr.is_null() {
+        error!("[nek_program_run] pointer specified is null");
+        return;
+    }
+    let bytes = unsafe { core::slice::from_raw_parts(name_ptr, name_len) };
+
+    unsafe {
+        progman::run(&*pbuf, &String::from_utf8_lossy(bytes));
+    }
 }
 
 // LOGGING SYMBOLS
@@ -53,8 +57,15 @@ extern "C" fn nek_serial_print(ptr: *const u8, len: usize) {
     }
 }
 
-// DEBUGGING
+// LIBC
 #[unsafe(no_mangle)]
-extern "C" fn nek_add(a: i32, b: i32) -> i32 {
-    a + b
+pub extern "C" fn exit() {
+    progman::current_task_kill();
+    info!("EXIT SIGNAL SENT");
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sleep(seconds: u32) {
+    usleep(seconds * 1_000_000); // usleep is in microseconds
+    // usleep(seconds * 500_000);
 }
