@@ -8,7 +8,7 @@ authors      = ["A31Nesta"]
 repository   = "https://git.black.observer/neos/ne-kernel"
 rust-version = "1.88"
 version      = "0.0.1"
-license      = "LGPL-3.0-or-later"
+license      = "GPL-3.0-only"
 
 [[bin]]
 name = "nek"
