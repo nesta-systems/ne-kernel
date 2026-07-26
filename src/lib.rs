@@ -2,4 +2,4 @@
 extern crate alloc;
 
 pub mod progman; // Program Manager
-pub mod symbols;
+pub mod syscalls;

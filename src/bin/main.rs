@@ -17,7 +17,7 @@ use esp_hal::system::Stack;
 use esp_hal::timer::timg::TimerGroup;
 use esp_hal::{clock::CpuClock, interrupt::software::SoftwareInterruptControl};
 use nek::progman;
-use nek::symbols::export_all;
+use nek::syscalls::export_all;
 use static_cell::ConstStaticCell;
 
 use {esp_backtrace as _, esp_println as _};
@@ -99,14 +99,8 @@ async fn main(spawner: Spawner) -> ! {
     );
 
     // Get code and run it.
-    let ztn = include_bytes!("../../binaries/zero-to-nine.elf");
-    progman::run(ztn, "Zero to Nine");
-
-    let ntz = include_bytes!("../../binaries/nine-to-zero.elf");
-    progman::run(ntz, "Nine to Zero");
-
-    let ztn_ns = include_bytes!("../../binaries/ztn-nek-sys.elf");
-    progman::run(ztn_ns, "ZTN NEK SYS");
+    let counting = include_bytes!("../../binaries/counting");
+    progman::run(counting, "Counting");
 
     // Run other tasks
     core::future::pending::<()>().await;
