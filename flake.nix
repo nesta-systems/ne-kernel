@@ -23,24 +23,24 @@
         # --- Derivation for Rust Toolchain ---
         host-triple = "x86_64-unknown-linux-gnu";
         gcc-arch = "xtensa-esp-elf";
-        gcc-release = "15.2.0_20251204";
+        gcc-release = "16.1.0_20260609";
 
         toolchain-pkg = pkgs.stdenv.mkDerivation rec {
           pname = "esp32-xtensa-rust-toolchain";
-          version = "1.92.0.0";
+          version = "1.95.0.0";
 
           srcs = [
             (pkgs.fetchurl {
               url = "https://github.com/esp-rs/rust-build/releases/download/v${version}/rust-${version}-${host-triple}.tar.xz";
-              hash = "sha256-vLCRgGo+El8ParhSFcHrcXT7w4g5dZdlUJ6d0lVl65U=";
+              hash = "sha256-qtL7JLrqtq1hxB8ALxNv4LQW7zmlAdKXUKtmwYpplDM=";
             })
             (pkgs.fetchurl {
               url = "https://github.com/espressif/crosstool-NG/releases/download/esp-${gcc-release}/${gcc-arch}-${gcc-release}-x86_64-linux-gnu.tar.xz";
-              hash = "sha256-PVD1zV8XOs/VJOB8HNabyZWFcxpBXKLlvOh5mX/mArg=";
+              hash = "sha256-9wh1Lrs1yrIfGEsldBFO0Rh2GdsO24pLqRPAbKL6Z14=";
             })
             (pkgs.fetchurl {
               url = "https://github.com/esp-rs/rust-build/releases/download/v${version}/rust-src-${version}.tar.xz";
-              hash = "sha256-FZV3I1rHhZHIUKQyrRqYJzX+kQ0EldJufFwXZDrMS08=";
+              hash = "sha256-cIvuM3rC1BwOhhr5MEe//skaBS+8tJV5JdhApB8ydxc=";
             })
           ];
 

@@ -34,7 +34,7 @@ const PROGRAMS_STACK_SIZE: usize = 128 * 1024;
 const DATA_HEAP_SIZE: usize = 128 * 1024;
 
 // IRAM ALLOCATOR
-const IRAM_HEAP_SIZE: usize = 32 * 1024; // 32 KB
+const IRAM_HEAP_SIZE: usize = 32 * 1024;
 
 #[unsafe(link_section = ".rwtext")]
 static mut IRAM_HEAP: MaybeUninit<[u8; IRAM_HEAP_SIZE]> = MaybeUninit::uninit();
@@ -78,8 +78,7 @@ async fn main(spawner: Spawner) -> ! {
         },
     );
 
-    info!("Embassy initialized!");
-
+    // Export symbols for programs
     export_all();
 
     info!("ELF Symbols Exported!");
@@ -99,8 +98,8 @@ async fn main(spawner: Spawner) -> ! {
     );
 
     // Get code and run it.
-    let counting = include_bytes!("../../binaries/counting");
-    progman::run(counting, "Counting");
+    let launcher = include_bytes!("../../binaries/panic");
+    progman::run(launcher, "launcher");
 
     // Run other tasks
     core::future::pending::<()>().await;

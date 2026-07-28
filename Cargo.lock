@@ -992,7 +992,6 @@ version = "0.0.2"
 dependencies = [
  "allocator-api2",
  "bytemuck",
- "defmt 1.1.1",
  "elf",
 ]
 

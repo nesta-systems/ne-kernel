@@ -1,4 +1,3 @@
-use defmt::info;
 use esp_radio_rtos_driver::usleep;
 use expel::elf_register_symbol;
 
@@ -12,7 +11,6 @@ pub fn export_all() {
 #[unsafe(no_mangle)]
 pub extern "C" fn exit() {
     progman::current_task_kill();
-    info!("EXIT SIGNAL SENT");
 }
 
 #[unsafe(no_mangle)]
