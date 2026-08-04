@@ -27,12 +27,12 @@
 
         toolchain-pkg = pkgs.stdenv.mkDerivation rec {
           pname = "esp32-xtensa-rust-toolchain";
-          version = "1.95.0.0";
+          version = "1.97.0.0";
 
           srcs = [
             (pkgs.fetchurl {
               url = "https://github.com/esp-rs/rust-build/releases/download/v${version}/rust-${version}-${host-triple}.tar.xz";
-              hash = "sha256-qtL7JLrqtq1hxB8ALxNv4LQW7zmlAdKXUKtmwYpplDM=";
+              hash = "sha256-qZv+5pIh6f9thjiPaBHuaIzUBeagQAo80XhOjUY+nZk=";
             })
             (pkgs.fetchurl {
               url = "https://github.com/espressif/crosstool-NG/releases/download/esp-${gcc-release}/${gcc-arch}-${gcc-release}-x86_64-linux-gnu.tar.xz";
@@ -40,7 +40,7 @@
             })
             (pkgs.fetchurl {
               url = "https://github.com/esp-rs/rust-build/releases/download/v${version}/rust-src-${version}.tar.xz";
-              hash = "sha256-cIvuM3rC1BwOhhr5MEe//skaBS+8tJV5JdhApB8ydxc=";
+              hash = "sha256-Vo1oi5+PMy7E0EZXVE+tI+mc4R6ebPWDWXnmiijGi3M=";
             })
           ];
 

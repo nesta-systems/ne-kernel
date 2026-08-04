@@ -6,7 +6,7 @@
     holding buffers for the duration of a data transfer."
 )]
 #![deny(clippy::large_stack_frames)]
-#![feature(asm_experimental_arch)] // To run inline Xtensa assembly
+// #![feature(asm_experimental_arch)] // To run inline Xtensa assembly
 
 use core::mem::MaybeUninit;
 
