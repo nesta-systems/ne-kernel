@@ -1,9 +1,13 @@
-use core::error::Error;
+use core::{error::Error, mem::transmute};
 
 use alloc::boxed::Box;
 use allocator_api2::alloc::Allocator;
+use defmt::info;
+
+use crate::hardware::{api::PeripheralRequest, peripheral_store::init_peripherals};
 
 pub mod api;
+pub mod peripheral_store;
 
 /// Initializes the device's hardware using a dynamically loaded Driver file
 ///
@@ -22,16 +26,32 @@ pub mod api;
 /// > \*_Finds and loads the Driver file_: For now, the Driver file is hard-coded, but it should be
 /// > installed separately and loaded dynamically from a section in Flash
 pub fn init_external_driver(iram_alloc: impl Allocator) -> Result<(), Box<dyn Error>> {
-    // Store Peripherals in a very cool and very nice structure
-
     // Register API, load driver, etc.
     api::register();
-    let driver_file = include_bytes!("../binaries/panic");
+    let driver_file = include_bytes!("../binaries/neos-driver");
     let driver = expel::elf_relocate(driver_file, iram_alloc)?;
 
-    // Crabs
+    // Get entry point and call it.
+    // TODO: Consider making Expel not assume that the entry point is always an `extern "C" fn() -> !`
+    let entry: extern "C" fn() -> PeripheralRequest =
+        unsafe { transmute(expel::elf_request(&driver, &[]).expect("No entry point?")) };
 
-    // Now we can unregister the `HW API` from Expel
+    info!("Entry point obtained, calling driver to obtain a peripheral request");
+    let request = entry();
+    info!("Request obtained, preparing requested peripherals");
+
+    unsafe {
+        init_peripherals(request.gpios());
+    }
+
+    // Create the driver using the code in the imported HAL
+    let create_driver = request.get_create_driver_fn();
+    info!("Creating device drivers, calling driver module");
+    create_driver();
+
+    // Now we can safely unregister the `HW API` from Expel, it only prevents _new_ programs from using said API
+    // TODO: Consider leaving some of the API usable to program to allow (unsafe) direct hardware usage in programs
     api::unregister();
+
     Ok(())
 }
