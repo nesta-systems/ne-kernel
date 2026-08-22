@@ -3,8 +3,9 @@ use core::{error::Error, mem::transmute};
 use alloc::boxed::Box;
 use allocator_api2::alloc::Allocator;
 use defmt::info;
+use nek_drv::PeripheralRequest;
 
-use crate::hardware::{api::PeripheralRequest, peripheral_store::init_peripherals};
+use crate::hardware::peripheral_store::init_peripherals;
 
 pub mod api;
 pub mod peripheral_store;
@@ -28,7 +29,7 @@ pub mod peripheral_store;
 pub fn init_external_driver(iram_alloc: impl Allocator) -> Result<(), Box<dyn Error>> {
     // Register API, load driver, etc.
     api::register();
-    let driver_file = include_bytes!("../binaries/neos-driver");
+    let driver_file = include_bytes!("../binaries/neos-driver-deck");
     let driver = expel::elf_relocate(driver_file, iram_alloc)?;
 
     // Get entry point and call it.

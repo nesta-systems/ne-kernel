@@ -21,36 +21,6 @@ pub fn unregister() {
 
 // ---
 
-/// The C-style object that tells the Kernel what pins it requires to make
-/// the device's peripherals function.
-///
-/// The request consists of two lists:
-///
-/// 1. The list of GPIO pins used for the peripherals. Every GPIO specified can be used safely with the [GPIO](types::GPIO) interface.
-/// 2. The list of GPIO pins used for interruptions. The first 8 bytes correspond to the type of device and the last 8 bytes correspond to the pin.
-#[repr(C)]
-pub struct PeripheralRequest {
-    gpios: *const u8,
-    gpios_len: usize,
-
-    interrupts: *const u16,
-    interrupts_len: usize,
-
-    create_driver_fn: usize,
-}
-
-impl PeripheralRequest {
-    pub fn gpios(&self) -> &[u8] {
-        unsafe { slice::from_raw_parts(self.gpios, self.gpios_len) }
-    }
-    pub fn interrupts(&self) -> &[u16] {
-        unsafe { slice::from_raw_parts(self.interrupts, self.interrupts_len) }
-    }
-    pub fn get_create_driver_fn(&self) -> extern "C" fn() {
-        unsafe { transmute(self.create_driver_fn as *const ()) }
-    }
-}
-
 extern "C" fn gpio_high(gpio: u8) {
     info!("Setting pin {} to high", &gpio);
     unsafe { pin(gpio) }

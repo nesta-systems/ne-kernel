@@ -56,7 +56,7 @@ allocator-api2 = { version = "0.3.1", default-features = false, features = ["all
 # EXPEL
 # expel = { git = "https://git.black.observer/neos/expel", rev = "3f8b7f4ebf01f552ef3c942112a91b0d00053af9" }
 expel = { path = "../expel" }
-
+nek-drv = { path = "../nek-drv/nek-drv", default-features = false }
 
 [profile.dev]
 # Rust debug is too slow.
