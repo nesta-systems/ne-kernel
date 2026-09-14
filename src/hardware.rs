@@ -42,7 +42,7 @@ pub fn init_external_driver(iram_alloc: impl Allocator) -> Result<(), Box<dyn Er
     info!("Request obtained, preparing requested peripherals");
 
     unsafe {
-        init_peripherals(request.gpios());
+        init_peripherals(request.gpios(), request.spis());
     }
 
     // Create the driver using the code in the imported HAL
