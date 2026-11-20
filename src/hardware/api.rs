@@ -1,7 +1,4 @@
-use core::mem::transmute;
-
 use crate::hardware::peripheral_store::pin;
-use alloc::slice;
 use defmt::info;
 use expel::{elf_register_symbol, elf_unregister_symbol};
 

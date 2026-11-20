@@ -97,6 +97,7 @@ fn get_spis(spis: &[SpiRequest]) -> Vec<(u8, SpiConnection)> {
             .with_mosi(mosi);
 
             // Create device (Exclusive Device for now :( )
+            // TODO: Change ExclusiveDevice to something else
             (
                 spi.label,
                 ExclusiveDevice::new_no_delay(spi_config, cs)
